@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>風都図書館 — 本地書架</title>
+  <meta name="description" content="一座全白空间里的本地图书馆。把收藏的网站放上书架，点开书脊就能出发；俯视整座图书馆，快速切换书架。" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin />
+  <link rel="stylesheet" href="https://fontsapi.zeoseven.com/92/main/result.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body class="is-booting">
+  <a class="skip" href="#dock">跳到书架控制</a>
+  <h1 class="sr-only">風都図書館 — 本地网站书架</h1>
+
+  <div class="stage" id="stage">
+    <div class="stage__floor" aria-hidden="true"></div>
+    <div class="stage__horizon" aria-hidden="true"></div>
+    <div class="world" id="world">
+      <noscript>
+        <p class="noscript">书架由脚本生成，请启用 JavaScript。</p>
+      </noscript>
+    </div>
+    <div class="stage__wash" aria-hidden="true"></div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="index.html" aria-label="風都図書館，重新进入">
+      <svg class="brand__mark" viewBox="0 0 32 40" width="24" height="30" aria-hidden="true">
+        <rect width="32" height="40" fill="currentColor"></rect>
+        <path d="M7 7h5v26H7zM15 7h5v18h-5zM23 7h3v23h-3z" fill="#ffffff"></path>
+      </svg>
+      <span class="brand__name">
+        風都図書館
+        <span class="brand__sub">FUUTO LIBRARY / LOCAL SHELF</span>
+      </span>
+    </a>
+
+    <div class="topbar__tools">
+      <button type="button" class="tool" id="btn-overview" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+          <rect x="2" y="3" width="14" height="12" rx="1"></rect>
+          <path d="M2 7h14M6 7v8M10 7v8M14 7v8"></path>
+        </svg>
+        <span>俯视</span>
+      </button>
+      <button type="button" class="tool tool--ghost" id="btn-add-shelf" aria-label="新增书架" title="新增书架">
+        <span class="tool__plus" aria-hidden="true">＋</span>
+        <span>新书架</span>
+      </button>
+      <button type="button" class="tool" id="btn-edit" aria-pressed="false">
+        <span class="tool__dot" aria-hidden="true"></span>
+        <span id="btn-edit-label">管理</span>
+      </button>
+      <button type="button" class="tool tool--icon" id="btn-help" aria-label="使用说明">
+        <span aria-hidden="true">?</span>
+      </button>
+    </div>
+  </header>
+
+  <footer class="dock" id="dock">
+    <div class="dock__shelf">
+      <p class="dock__kicker" id="shelf-index">SHELF 01 / 06</p>
+      <p class="dock__name">
+        <span id="shelf-name">常用</span>
+        <span class="dock__en" id="shelf-en">DAILY</span>
+      </p>
+      <p class="dock__note" id="shelf-note">每天第一站。</p>
+    </div>
+
+    <div class="dock__mid">
+      <p class="dock__hint" id="dock-hint">点击书脊，在新标签页打开 ↗</p>
+      <div class="dock__actions">
+        <button type="button" class="round" id="btn-prev" aria-label="上一座书架">←</button>
+        <button type="button" class="addbook" id="btn-add-book">
+          <span class="addbook__plus" aria-hidden="true">＋</span>
+          添加书籍
+        </button>
+        <button type="button" class="round" id="btn-next" aria-label="下一座书架">→</button>
+      </div>
+    </div>
+
+    <div class="dock__meta">
+      <p class="dock__count" id="dock-count">04 本</p>
+      <p class="dock__mode" id="dock-mode">LOCAL / 本地</p>
+    </div>
+  </footer>
+
+  <div class="intro" id="intro">
+    <div class="intro__veil" aria-hidden="true"></div>
+    <p class="intro__corner">FUUTO LIBRARY — ENTRY 00</p>
+    <div class="intro__foot">
+      <p class="intro__label">入館 <span>/ SHELVES INBOUND</span></p>
+      <p class="intro__line"><strong id="intro-shelves">06</strong> 座书架 · <span id="intro-books">24</span> 本网站书脊</p>
+      <div class="intro__bar" aria-hidden="true"><i></i></div>
+      <button type="button" class="intro__skip" id="skip-intro">跳过动画 / SKIP</button>
+    </div>
+  </div>
+
+  <p class="live" id="live" role="status" aria-live="polite"></p>
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <dialog class="plan" id="plan-dialog" aria-labelledby="plan-title">
+    <div class="plan__inner">
+      <header class="plan__head">
+        <div class="plan__intro">
+          <p class="plan__kicker">CAMERA / TOP VIEW</p>
+          <h2 id="plan-title">俯视书架</h2>
+          <p class="plan__sub">从上面看整座图书馆。点一个顶面，直接落到那排书架。</p>
+        </div>
+        <div class="plan__head-actions">
+          <button type="button" class="plan__add" id="plan-add">＋ 新书架</button>
+          <button type="button" class="plan__close" data-plan-close>收起 ×</button>
+        </div>
+      </header>
+
+      <div class="plan__board" id="plan-board" aria-label="所有书架"></div>
+
+      <footer class="plan__foot">
+        <p>当前 <span id="plan-current">常用</span></p>
+        <p>ESC 收起 · 点击顶面切换</p>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="editor" id="edit-dialog" aria-labelledby="editor-title">
+    <div id="editor-content"></div>
+  </dialog>
+
+  <dialog class="help" id="help-dialog" aria-labelledby="help-title">
+    <div class="help__inner">
+      <header class="help__head">
+        <p class="plan__kicker">READ ME / 使用说明</p>
+        <h2 id="help-title">把这里当成你的浏览器首页</h2>
+        <button type="button" class="help__close" data-help-close aria-label="关闭说明">×</button>
+      </header>
+
+      <div class="help__body">
+        <section>
+          <h3><span>01</span> 打开方式</h3>
+          <p>直接打开这个网址就能进入；也可以把它设为浏览器的主页或启动页。</p>
+          <p>不需要注册或登录。你在这里做的书架修改只保存在自己的浏览器里，不会上传到服务器。</p>
+        </section>
+        <section>
+          <h3><span>02</span> 放网站</h3>
+          <p>点「＋ 添加书籍」，写名称和网址即可。点书脊会在新标签页打开那个网站。每座书架最多 18 本。</p>
+          <p>第一次打开会放入 6 组示例书架（GitHub、哔哩哔哩等），可以直接改掉、删掉，换成自己的收藏。</p>
+        </section>
+        <section>
+          <h3><span>03</span> 管理书架</h3>
+          <p>点顶栏「管理」后，书脊会变成可编辑状态；书架标题旁的「编辑」可以改名、写简介，或整座删除。「＋ 新书架」用来增加新的一排。</p>
+        </section>
+        <section>
+          <h3><span>04</span> 俯视切换</h3>
+          <p>点顶栏「俯视」，镜头升到所有书架上方。点任意顶面就直接落到那座书架；按 Esc 收起。</p>
+        </section>
+        <section>
+          <h3><span>05</span> 数据在哪</h3>
+          <p>书架和网站都保存在当前浏览器的 localStorage 里，不会上传。换一台设备、换一个浏览器，或清理这个站点的数据，都会回到示例书架。</p>
+        </section>
+      </div>
+
+      <footer class="help__foot">
+        <p>字体 <a href="https://github.com/atelier-anchor/smiley-sans" rel="noopener" target="_blank">得意黑 Smiley Sans</a> · SIL OFL 1.1 · <a href="https://github.com/diqiutushuguan/diqiutushuguan.github.io" rel="noopener" target="_blank">GitHub 源码</a></p>
+        <button type="button" class="btn btn--ink" data-help-close>知道了</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script src="js/library.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
