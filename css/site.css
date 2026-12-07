@@ -197,6 +197,34 @@ a {
   transform: translate(-50%, -50%);
 }
 
+/* Three.js room layer — sits above the CSS floor/horizon, below the shelves. */
+.stage__room {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity calc(1500ms * var(--site-motion)) var(--ease) 140ms;
+  will-change: opacity;
+}
+
+body.has-room3d.is-settled .stage__room {
+  opacity: 1;
+}
+
+body.is-booting .stage__room {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage__room {
+    transition: none;
+  }
+}
+
 .stage__wash {
   position: absolute;
   inset: 0;

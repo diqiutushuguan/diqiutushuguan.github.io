@@ -18,6 +18,7 @@
   <div class="stage" id="stage">
     <div class="stage__floor" aria-hidden="true"></div>
     <div class="stage__horizon" aria-hidden="true"></div>
+    <canvas class="stage__room" id="room3d" aria-hidden="true"></canvas>
     <div class="world" id="world">
       <noscript>
         <p class="noscript">书架由脚本生成，请启用 JavaScript。</p>
@@ -163,7 +164,7 @@
       </div>
 
       <footer class="help__foot">
-        <p>字体 <a href="https://github.com/atelier-anchor/smiley-sans" rel="noopener" target="_blank">得意黑 Smiley Sans</a> · SIL OFL 1.1 · <a href="https://github.com/diqiutushuguan/diqiutushuguan.github.io" rel="noopener" target="_blank">GitHub 源码</a></p>
+        <p>字体 <a href="https://github.com/atelier-anchor/smiley-sans" rel="noopener" target="_blank">得意黑 Smiley Sans</a> · SIL OFL 1.1 · 3D 渲染 <a href="https://threejs.org/" rel="noopener" target="_blank">Three.js</a> · MIT · <a href="https://github.com/diqiutushuguan/diqiutushuguan.github.io" rel="noopener" target="_blank">GitHub 源码</a></p>
         <button type="button" class="btn btn--ink" data-help-close>知道了</button>
       </footer>
     </div>
@@ -171,5 +172,6 @@
 
   <script src="js/library.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/room3d-loader.js" defer></script>
 </body>
 </html>
