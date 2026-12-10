@@ -29,6 +29,8 @@
   var pendingPlanAdd = false;
   var currentView = null;
   var saveWarned = false;
+  var switching = false;
+  var switchTimer = 0;
 
   var root = document.documentElement;
 
@@ -75,6 +77,10 @@
     var text = String(value);
     while (text.length < (length || 2)) text = "0" + text;
     return text;
+  }
+
+  function emit(name, detail) {
+    window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
   }
 
   function esc(value) {
@@ -271,6 +277,7 @@
     introDelayMax = maxDelay;
     el.world.replaceChildren(fragment);
     applyFocusState();
+    emit("fuuto:stage-render");
   }
 
   function createShelf(shelf, index, position) {
@@ -569,11 +576,16 @@
 
   function setActiveShelf(id) {
     var shelf = findShelf(id);
-    if (!shelf) return;
+    if (!shelf || switching) return;
     if (activeId === id) {
       updateDock();
       return;
     }
+
+    var fromId = activeId;
+    var fromIndex = state.shelves.indexOf(activeShelf());
+    var toIndex = state.shelves.indexOf(shelf);
+    var direction = toIndex >= fromIndex ? 1 : -1;
 
     activeId = id;
     state.activeShelfId = id;
@@ -581,10 +593,49 @@
     applyFocusState();
     updateDock();
     renderPlan();
-    setLive("已切换到书架：" + shelf.name);
+
+    // 3D 层不在、或用户不要动效：直接切换，不走滑动状态机。
+    if (!document.body.classList.contains("has-room3d") || prefersReducedMotion() || motionScale() <= 0.01) {
+      // 少了 fuuto:shelf-change，3D 层不会自己换书架，这里补一次重建
+      emit("fuuto:stage-render");
+      setLive("已切换到书架：" + shelf.name);
+      return;
+    }
+
+    switching = true;
+    document.body.classList.add("is-switching");
+
+    var target = el.world.querySelector('.shelf[data-shelf-id="' + id + '"]');
+    if (target) {
+      target.classList.add("is-measuring");
+      target.inert = true;
+    }
+
+    emit("fuuto:shelf-change", { from: fromId, to: id, direction: direction });
+
+    window.clearTimeout(switchTimer);
+    switchTimer = window.setTimeout(finishSwitch, 1200);
+    window.addEventListener("fuuto:shelf-settled", finishSwitch);
+  }
+
+  function finishSwitch() {
+    if (!switching) return;
+    switching = false;
+    window.clearTimeout(switchTimer);
+    window.removeEventListener("fuuto:shelf-settled", finishSwitch);
+
+    document.body.classList.remove("is-switching");
+    var target = el.world.querySelector(".shelf.is-active");
+    if (target) {
+      target.classList.remove("is-measuring");
+      target.inert = false;
+    }
+    applyFocusState();
+    setLive("已切换到书架：" + (activeShelf() ? activeShelf().name : ""));
   }
 
   function stepShelf(direction) {
+    if (switching) return;
     if (state.shelves.length < 2) return;
     var index = state.shelves.indexOf(activeShelf());
     var next = (index + direction + state.shelves.length) % state.shelves.length;
@@ -592,7 +643,7 @@
   }
 
   function setEditing(next) {
-    if (isIntroActive) return;
+    if (isIntroActive || switching) return;
     isEditing = Boolean(next);
     document.body.classList.toggle("is-editing", isEditing);
     el.btnEdit.setAttribute("aria-pressed", isEditing ? "true" : "false");
@@ -601,6 +652,7 @@
     renderStage();
     updateDock();
     renderPlan();
+    emit("fuuto:editing", { on: isEditing });
 
     setLive(isEditing ? "管理模式已开启。点击书脊编辑，点击书架标题旁编辑书架。" : "管理模式已关闭。");
   }
@@ -644,6 +696,7 @@
     document.body.classList.remove("is-settled");
     setChromeInert(true);
     applyFocusState();
+    emit("fuuto:intro-start");
 
     el.introShelves.textContent = pad(state.shelves.length);
     el.introBooks.textContent = pad(totalBooks());
@@ -667,6 +720,7 @@
     document.body.classList.add("is-settled");
     setChromeInert(false);
     applyFocusState();
+    emit("fuuto:intro-skip");
 
     if (document.activeElement === el.skipIntro) {
       focusSafely(el.btnOverview);
@@ -1226,6 +1280,7 @@
     });
 
     el.world.addEventListener("click", function (event) {
+      if (switching) return;
       var editBook = event.target.closest("[data-edit-book]");
       if (editBook) {
         event.preventDefault();
@@ -1314,6 +1369,8 @@
       if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) {
         return;
       }
+      if (target && target.classList && target.classList.contains("torch-handle")) return;
+      if (switching) return;
 
       event.preventDefault();
       stepShelf(event.key === "ArrowRight" ? 1 : -1);
@@ -1342,6 +1399,26 @@
   /* ------------------------------------------------------------
      Boot
      ------------------------------------------------------------ */
+
+  // 3D 层就绪（或确认不可用）之后再开场，避免白 → 黑闪烁。
+  function waitForRoom() {
+    var status = window.__fuutoRoomState;
+    if (status === "ready" || status === "off") return Promise.resolve();
+
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener("fuuto:room-ready", finish);
+        window.removeEventListener("fuuto:room-off", finish);
+        resolve();
+      }
+      window.addEventListener("fuuto:room-ready", finish);
+      window.addEventListener("fuuto:room-off", finish);
+      window.setTimeout(finish, 3500);
+    });
+  }
 
   function init() {
     storageOk = lib.storageAvailable();
@@ -1372,9 +1449,11 @@
     }
 
     isBooting = true;
-    window.requestAnimationFrame(function () {
+    waitForRoom().then(function () {
       window.requestAnimationFrame(function () {
-        startIntro();
+        window.requestAnimationFrame(function () {
+          startIntro();
+        });
       });
     });
   }

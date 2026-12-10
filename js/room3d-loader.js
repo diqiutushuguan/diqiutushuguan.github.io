@@ -1,51 +1,29 @@
 /* ============================================================
-   風都図書館 — ROOM LOADER / 3D 场景按需加载
-   ------------------------------------------------------------
-   先检查 WebGL，再在页面空闲时加载 Three.js。
-   加载失败、WebGL 不可用或带 ?no3d=1 时，保留原来的纯 CSS 舞台。
+   3D 层入口
+
+   首帧之前由 index.html 里的内联脚本探测 WebGL 并给 <body> 加
+   is-room-pending（页面先压黑，避免白 → 黑闪烁），同时把结果写进
+   window.__fuutoRoomState。这里只负责把 room3d.js 拉起来，并在失败时
+   把状态改回 off，让页面退回白色 CSS 外观。
    ============================================================ */
 
 (function () {
   "use strict";
 
-  if (new URLSearchParams(window.location.search).has("no3d")) return;
-
-  var started = false;
-
-  function start() {
-    if (started) return;
-    started = true;
-
-    var probe = document.createElement("canvas");
-    var gl = null;
-    try {
-      gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    } catch (error) {
-      gl = null;
-    }
-    if (!gl) return;
-
-    var lose = gl.getExtension("WEBGL_lose_context");
-    if (lose) lose.loseContext();
-
-    import("./room3d.js").catch(function () {
-      /* The CSS stage remains the fallback. */
-    });
+  function off() {
+    document.body.classList.remove("is-room-pending", "has-room3d");
+    window.__fuutoRoomState = "off";
+    window.dispatchEvent(new CustomEvent("fuuto:room-off", { detail: {} }));
   }
 
-  function schedule() {
-    if (started) return;
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(start, { timeout: 1800 });
-    } else {
-      window.setTimeout(start, 1200);
-    }
+  if (window.__fuutoRoomState !== "pending") {
+    off();
+    return;
   }
 
-  if (document.readyState === "complete") {
-    schedule();
-  } else {
-    window.addEventListener("load", schedule, { once: true });
-    window.setTimeout(schedule, 3200);
-  }
+  import("./room3d.js").catch(function (error) {
+    if (window.__fuutoRoomState === "ready") return;
+    if (window.console && console.warn) console.warn("[room3d] 模块载入失败：", error);
+    off();
+  });
 })();

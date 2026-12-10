@@ -4,14 +4,34 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>風都図書館 — 本地書架</title>
-  <meta name="description" content="一座全白空间里的本地图书馆。把收藏的网站放上书架，点开书脊就能出发；俯视整座图书馆，快速切换书架。" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="暗室里的本地图书馆。一盏可拖动的手电照着深色木书架，收藏的网站以书背示人，点开就能出发。" />
+  <meta name="theme-color" content="#0b0a09" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fontsapi.zeoseven.com" crossorigin />
   <link rel="stylesheet" href="https://fontsapi.zeoseven.com/92/main/result.css" />
   <link rel="stylesheet" href="css/site.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
 </head>
 <body class="is-booting">
+  <script>
+    /* 首帧之前探测 WebGL：可用就先压黑（避免白 → 黑闪烁），不可用就保持白色 CSS 外观。 */
+    (function () {
+      try {
+        if (/[?&]no3d\b/.test(window.location.search)) { window.__fuutoRoomState = "off"; return; }
+        var probe = document.createElement("canvas");
+        var gl = probe.getContext("webgl2") || probe.getContext("webgl");
+        if (!gl) { window.__fuutoRoomState = "off"; return; }
+        var lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+        document.body.classList.add("is-room-pending");
+        window.__fuutoRoomState = "pending";
+      } catch (error) {
+        window.__fuutoRoomState = "off";
+      }
+    })();
+  </script>
   <a class="skip" href="#dock">跳到书架控制</a>
   <h1 class="sr-only">風都図書館 — 本地网站书架</h1>
 

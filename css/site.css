@@ -2572,3 +2572,402 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   暗室 3D（body.has-room3d / body.is-room-pending）
+
+   3D 层负责画，HTML 只留透明热区和标题文字。
+   下面所有规则都限定在 has-room3d / is-room-pending 下，
+   所以 ?no3d=1 与 WebGL 不可用时整页仍是原来的白色外观。
+   ============================================================ */
+
+/* 3D 加载期：先压黑，避免白 → 黑闪烁 */
+body.is-room-pending {
+  background: #0b0a09;
+}
+
+body.is-room-pending .stage {
+  background: #0b0a09;
+}
+
+body.is-room-pending .stage__floor,
+body.is-room-pending .stage__horizon,
+body.is-room-pending .stage__wash {
+  display: none;
+}
+
+body.is-room-pending .stage__room {
+  visibility: hidden;
+}
+
+body.is-room-pending .world,
+body.is-room-pending .topbar,
+body.is-room-pending .dock {
+  opacity: 0;
+}
+
+/* ---------- 暗室外观 ---------- */
+
+body.has-room3d {
+  --site-bg: #0b0a09;
+  --site-fg: #f2ede4;
+  --site-accent: #f2ede4;
+  --site-on-accent: #0b0a09;
+  --site-surface: transparent;
+  --site-muted: #a79f92;
+  --site-border: rgba(242, 237, 228, 0.28);
+  --hairline: rgba(242, 237, 228, 0.24);
+  --soft-line: rgba(242, 237, 228, 0.12);
+  background: #0b0a09;
+}
+
+body.has-room3d .stage {
+  background: #0b0a09;
+}
+
+body.has-room3d .stage__floor,
+body.has-room3d .stage__horizon,
+body.has-room3d .stage__wash {
+  display: none;
+}
+
+body.has-room3d .stage__room {
+  opacity: 1;
+  transition: none;
+}
+
+body.has-room3d .world {
+  transition:
+    transform var(--dur-slow) var(--ease),
+    opacity calc(420ms * var(--site-motion)) ease;
+}
+
+/* 开场与切换动画由 3D 负责，HTML 舞台不参与 */
+body.has-room3d .shelf__fly {
+  animation: none !important;
+}
+
+body.has-room3d.is-intro .world {
+  transform: scale(var(--focus-scale));
+  opacity: 0;
+  transition: none;
+}
+
+body.has-room3d.is-intro .shelf.is-active {
+  transform: translate3d(0, 0, 0);
+}
+
+/* ---------- 书架外壳：透明，交给 3D ---------- */
+
+body.has-room3d .case__top {
+  display: none;
+}
+
+body.has-room3d .case__face {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body.has-room3d .case__face::before,
+body.has-room3d .case__face::after,
+body.has-room3d .case__row::before,
+body.has-room3d .case__row::after {
+  content: none;
+}
+
+body.has-room3d .case__head {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+body.has-room3d .case__rows,
+body.has-room3d .case__row {
+  background: transparent;
+}
+
+/* ---------- 木匾上的标题文字 ---------- */
+
+body.has-room3d .case__title {
+  color: #f6f1e6;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+}
+
+body.has-room3d .case__kicker,
+body.has-room3d .case__en,
+body.has-room3d .case__note,
+body.has-room3d .case__count,
+body.has-room3d .case__empty {
+  color: rgba(242, 237, 228, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+body.has-room3d .case__mark {
+  color: rgba(242, 237, 228, 0.38);
+}
+
+body.has-room3d .case__edit {
+  border-color: rgba(242, 237, 228, 0.34);
+  color: rgba(242, 237, 228, 0.82);
+}
+
+body.has-room3d .case__edit:hover,
+body.has-room3d .case__edit:focus-visible {
+  background: #f2ede4;
+  border-color: #f2ede4;
+  color: #0b0a09;
+}
+
+/* ---------- 书脊：透明热区，书背由 3D 画 ---------- */
+
+body.has-room3d .spine {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: transparent;
+  transform: none;
+  transition: none;
+}
+
+body.has-room3d .spine:hover,
+body.has-room3d .spine:active,
+body.has-room3d .spine--ink,
+body.has-room3d .spine--ink:hover {
+  transform: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body.has-room3d .spine__no,
+body.has-room3d .spine__title,
+body.has-room3d .spine__act {
+  color: transparent;
+}
+
+body.has-room3d .spine:focus-visible {
+  outline: 2px solid rgba(255, 236, 200, 0.92);
+  outline-offset: 2px;
+}
+
+body.has-room3d.is-editing .spine[data-edit-book] {
+  border: 1px dashed rgba(242, 237, 228, 0.34);
+}
+
+body.has-room3d.is-editing .spine[data-edit-book]:hover {
+  border-style: solid;
+  border-color: rgba(255, 236, 200, 0.85);
+}
+
+/* 「添加」占位仍然由 HTML 画 */
+body.has-room3d .spine--add {
+  border: 1px dashed rgba(242, 237, 228, 0.42);
+  background: rgba(242, 237, 228, 0.04);
+  color: rgba(242, 237, 228, 0.72);
+}
+
+body.has-room3d .spine--add:hover,
+body.has-room3d .spine--add:focus-visible {
+  border-color: #f6f1e6;
+  border-style: solid;
+  background: rgba(242, 237, 228, 0.13);
+  color: #f6f1e6;
+}
+
+/* ---------- 顶栏 / 底栏 ---------- */
+
+body.has-room3d .topbar,
+body.has-room3d .dock {
+  background: transparent;
+}
+
+body.has-room3d .topbar::before,
+body.has-room3d .dock::before {
+  display: none;
+}
+
+body.has-room3d .topbar__tools,
+body.has-room3d .round {
+  background: rgba(20, 17, 14, 0.62);
+  border-color: rgba(242, 237, 228, 0.24);
+  color: #f2ede4;
+}
+
+body.has-room3d .round:hover,
+body.has-room3d .round:focus-visible {
+  background: #f2ede4;
+  border-color: #f2ede4;
+  color: #0b0a09;
+}
+
+body.has-room3d .round:disabled {
+  color: rgba(242, 237, 228, 0.34);
+}
+
+body.has-room3d .addbook {
+  background: #f2ede4;
+  border-color: #f2ede4;
+  color: #0b0a09;
+}
+
+body.has-room3d .addbook:hover,
+body.has-room3d .addbook:focus-visible {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0b0a09;
+}
+
+body.has-room3d .brand__mark path {
+  fill: #0b0a09;
+}
+
+/* ---------- 开场 ---------- */
+
+body.has-room3d .intro {
+  color: #f2ede4;
+}
+
+body.has-room3d .intro__veil {
+  background: #0b0a09;
+}
+
+body.has-room3d .intro__corner,
+body.has-room3d .intro__label span,
+body.has-room3d .intro__line {
+  color: rgba(242, 237, 228, 0.62);
+}
+
+body.has-room3d .intro__line strong {
+  color: #f6f1e6;
+}
+
+body.has-room3d .intro__bar {
+  background: rgba(242, 237, 228, 0.18);
+}
+
+body.has-room3d .intro__bar i {
+  background: #f2ede4;
+}
+
+body.has-room3d .intro__skip {
+  background: rgba(20, 17, 14, 0.6);
+  border-color: rgba(242, 237, 228, 0.28);
+  color: rgba(242, 237, 228, 0.8);
+}
+
+body.has-room3d .intro__skip:hover,
+body.has-room3d .intro__skip:focus-visible {
+  background: #f2ede4;
+  border-color: #f2ede4;
+  color: #0b0a09;
+}
+
+/* ---------- 对话框留白 ---------- */
+
+body.has-room3d dialog {
+  --site-bg: #ffffff;
+  --site-fg: #141412;
+  --site-accent: #141412;
+  --site-on-accent: #ffffff;
+  --site-surface: #ffffff;
+  --site-muted: #73726c;
+  --site-border: #dedcd5;
+  --hairline: rgba(20, 20, 18, 0.17);
+  --soft-line: rgba(20, 20, 18, 0.08);
+  background: #ffffff;
+  color: #141412;
+}
+
+body.has-room3d dialog::backdrop {
+  background: rgba(6, 5, 4, 0.72);
+}
+
+body.has-room3d .toast {
+  background: #f2ede4;
+  color: #0b0a09;
+}
+
+/* ---------- 测量与切换 ---------- */
+
+/* 测量时把舞台摆回静止位，否则 getBoundingClientRect 会被开场变换污染 */
+body.is-measuring .world,
+body.is-measuring .shelf,
+body.is-measuring .shelf__fly {
+  transition: none !important;
+  animation: none !important;
+}
+
+body.is-measuring .world {
+  transform: scale(var(--focus-scale)) !important;
+}
+
+body.is-measuring .shelf {
+  transform: translate3d(0, 0, 0) !important;
+}
+
+body.is-measuring .shelf:not(.is-active) {
+  display: none !important;
+}
+
+body.is-measuring .shelf__fly {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+body.is-switching .shelf {
+  transition: none;
+}
+
+.shelf.is-measuring {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+/* ---------- 手持光源的手柄 ---------- */
+
+.torch-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 236, 200, 0.55);
+  border-radius: 50%;
+  background: rgba(20, 17, 14, 0.35);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.torch-handle:hover,
+.torch-handle:focus-visible {
+  border-color: #fff1dc;
+  background: rgba(20, 17, 14, 0.62);
+  outline: none;
+}
+
+.torch-handle.is-dragging {
+  cursor: grabbing;
+  border-color: #fff1dc;
+}
+
+.torch-handle__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff1dc;
+  box-shadow: 0 0 14px 4px rgba(255, 226, 180, 0.75);
+  pointer-events: none;
+}
+
+body.is-intro .torch-handle {
+  opacity: 0;
+  pointer-events: none;
+}
